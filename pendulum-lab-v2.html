@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Visual Lab: ลูกตุ้มธรรมดา vs ลูกตุ้มกรวย</title>
+<meta name="claude:search" content="แอนิเมชันห้องแล็บฟิสิกส์แบบโต้ตอบ เปรียบเทียบลูกตุ้มธรรมดา (simple pendulum) กับลูกตุ้มกรวย (conical pendulum) ฉากเหมือนจริง ขาตั้งสแตนเลส ลูกตุ้มสีทอง จอ Physics Lab ปรับความยาวเชือก ความโน้มถ่วง และมุมได้ แสดงคาบทฤษฎีเทียบคาบที่วัดจากการจำลอง">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#eef2f5;--card:#fbfcfd;--ink:#14243a;--mute:#5a6b80;--line:#cfd8e2;--gold:#d9a83a;--navy:#12285a;--cream:#fbf0d3;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg:#0c141e;--card:#131f2d;--ink:#e2eaf3;--mute:#93a5ba;--line:#26384d}}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0c141e;--card:#131f2d;--ink:#e2eaf3;--mute:#93a5ba;--line:#26384d}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:"IBM Plex Sans Thai","Noto Sans Thai",system-ui,sans-serif;line-height:1.6}
+main{max-width:1000px;margin:0 auto;padding:20px 16px 40px}
+h1{font-size:clamp(1.4rem,4vw,2rem);margin:0 0 4px;font-weight:700}
+.sub{color:var(--mute);margin:0 0 14px}
+.stage{border-radius:12px;overflow:hidden;border:2px solid var(--navy);box-shadow:0 8px 28px rgba(8,20,40,.35)}
+canvas{display:block;width:100%;aspect-ratio:1.35}
+@media(max-width:620px){canvas{aspect-ratio:.85}}
+.cols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+@media(max-width:620px){.cols{grid-template-columns:1fr}}
+.panel{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--card)}
+.tag{display:inline-block;background:var(--navy);color:#fff;border:2px solid var(--gold);border-radius:999px;padding:1px 16px;font-weight:700;font-size:.95rem;margin-bottom:8px}
+.f{background:var(--cream);color:#16224a;border:2px solid var(--navy);border-radius:10px;padding:6px 10px;text-align:center;font:italic 1.2rem "STIX Two Text","Cambria Math","Times New Roman",serif;margin-bottom:6px}
+.rad{border-top:1.5px solid currentColor;padding:0 2px}
+.row{display:flex;justify-content:space-between;gap:8px;border-top:1px dotted var(--line);padding:4px 0;font-variant-numeric:tabular-nums}
+.row span:first-child{color:var(--mute)}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px 18px;margin-top:14px}
+label{display:block;font-size:.92rem}
+label b{float:right;font-variant-numeric:tabular-nums;font-weight:600}
+input[type=range]{width:100%;accent-color:var(--gold)}
+select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 14px;cursor:pointer}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
+.btns{display:flex;gap:8px;align-items:end}
+.cmp{margin-top:12px;padding:10px 14px;border-left:4px solid var(--gold);background:var(--card);border-radius:0 8px 8px 0}
+.notes p{margin:6px 0;max-width:75ch}
+.notes{margin-top:16px}
+</style>
+</head>
+<body>
+<main>
+<h1>Visual Lab: ลูกตุ้มธรรมดา vs ลูกตุ้มกรวย</h1>
+<p class="sub">ปรับค่าแล้วดูว่าคาบ (T) เปลี่ยนอย่างไร เทียบค่าทฤษฎีกับค่าที่วัดจากการจำลองจริง</p>
+<div class="stage"><canvas id="cv" role="img" aria-label="ห้องแล็บฟิสิกส์ มีลูกตุ้มธรรมดาและลูกตุ้มกรวยบนขาตั้งสแตนเลสเคียงกัน"></canvas></div>
+
+<div class="cols">
+<div class="panel"><span class="tag">Simple Pendulum</span>
+<div class="f">T = 2π<span class="rad">√(L/g)</span></div>
+<div class="row"><span>T ทฤษฎี (มุมเล็ก)</span><span id="s1"></span></div>
+<div class="row"><span>T วัดจากการจำลอง</span><span id="s2"></span></div>
+<div class="row"><span>ส่วนต่าง</span><span id="s3"></span></div></div>
+<div class="panel"><span class="tag">Conical Pendulum</span>
+<div class="f">T = 2π<span class="rad">√(L cosθ / g)</span></div>
+<div class="row"><span>T ทฤษฎี</span><span id="c1"></span></div>
+<div class="row"><span>T วัดจากการจำลอง</span><span id="c2"></span></div>
+<div class="row"><span>อัตราเร็วของลูกตุ้ม</span><span id="c3"></span></div></div>
+</div>
+<div class="cmp" id="cmp"></div>
+
+<div class="ctl">
+<label>ความยาวเชือก L <b id="vL"></b><input id="L" type="range" min="0.2" max="2" step="0.05" value="1"></label>
+<label>ความโน้มถ่วง g <b id="vg"></b><input id="g" type="range" min="1" max="25" step="0.01" value="9.81"></label>
+<label>ดาวเคราะห์
+<select id="pl"><option value="9.81">โลก 9.81</option><option value="1.62">ดวงจันทร์ 1.62</option><option value="3.71">ดาวอังคาร 3.71</option><option value="24.79">ดาวพฤหัสบดี 24.79</option></select></label>
+<label>มุมเริ่มต้นลูกตุ้มธรรมดา θ₀ <b id="v1"></b><input id="th0" type="range" min="1" max="80" step="1" value="15"></label>
+<label>มุมเชือกลูกตุ้มกรวย θ <b id="v2"></b><input id="thc" type="range" min="1" max="80" step="1" value="30"></label>
+<label>ความเร็วแอนิเมชัน <b id="v3"></b><input id="spd" type="range" min="0.1" max="2" step="0.1" value="1"></label>
+<div class="btns"><button id="pp">หยุด</button><button id="rs">เริ่มใหม่</button></div>
+</div>
+
+<div class="notes">
+<p>ถ้ามุมเล็กมาก ทั้งสองแบบมีคาบเกือบเท่ากัน เพราะ cosθ ใกล้ 1 ลองลดมุมของลูกตุ้มกรวยแล้วดูอัตราส่วนด้านบน</p>
+<p>ลูกตุ้มธรรมดาที่แกว่งมุมใหญ่จะมีคาบมากกว่าสูตรมุมเล็ก เพราะสูตรประมาณ sinθ ≈ θ การจำลองนี้ใช้สมการจริงจึงเห็นส่วนต่างเพิ่มขึ้น</p>
+<p>คาบของทั้งสองแบบไม่ขึ้นกับมวลของลูกตุ้ม และเพิ่มตามรากที่สองของความยาวเชือก</p>
+</div>
+</main>
+<script>
+const $=id=>document.getElementById(id),cv=$('cv'),ctx=cv.getContext('2d');
+let W,H,L=1,g=9.81,spd=1,run=true,th0=15*Math.PI/180,thc=30*Math.PI/180,S,C,bg,LY;
+const D=Math.PI/180,fx=(v,n=3)=>v.toFixed(n),SER='"STIX Two Text","Cambria Math","Times New Roman",serif';
+function size(){const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;ctx.setTransform(d,0,0,d,0,0);buildBg()}
+function reset(){S={th:th0,om:0,t:0,lastC:null,Tm:null};C={phi:0,t:0,n:0,lastRev:0,Tm:null}}
+function stepS(h){const f=a=>-(g/L)*Math.sin(a),p=S.th;
+const k1a=S.om,k1b=f(S.th),k2a=S.om+h/2*k1b,k2b=f(S.th+h/2*k1a),k3a=S.om+h/2*k2b,k3b=f(S.th+h/2*k2a),k4a=S.om+h*k3b,k4b=f(S.th+h*k3a);
+S.th+=h/6*(k1a+2*k2a+2*k3a+k4a);S.om+=h/6*(k1b+2*k2b+2*k3b+k4b);S.t+=h;
+if(p<0&&S.th>=0){const tc=S.t-h+h*(-p/(S.th-p));if(S.lastC!=null)S.Tm=tc-S.lastC;S.lastC=tc}}
+function stepC(h){const w=Math.sqrt(g/(L*Math.cos(thc)));C.phi+=w*h;C.t+=h;
+if(C.phi>=2*Math.PI*(C.n+1)){C.n++;const tc=C.t-(C.phi-2*Math.PI*C.n)/w;C.Tm=tc-C.lastRev;C.lastRev=tc}}
+
+/* ---------- static lab scene (cached) ---------- */
+const mH=(c,x,w)=>{const q=c.createLinearGradient(x,0,x+w,0);[[0,'#454b52'],[.22,'#d9dfe4'],[.45,'#fff'],[.72,'#a3abb2'],[1,'#3b4046']].forEach(a=>q.addColorStop(a[0],a[1]));return q};
+const mV=(c,y,h)=>{const q=c.createLinearGradient(0,y,0,y+h);[[0,'#e9edf0'],[.35,'#fff'],[.7,'#9aa2a9'],[1,'#4a5057']].forEach(a=>q.addColorStop(a[0],a[1]));return q};
+function pill(c,x,y,w,h,r,f,s,lw){c.beginPath();c.roundRect(x,y,w,h,r);c.fillStyle=f;c.fill();c.strokeStyle=s;c.lineWidth=lw;c.stroke()}
+function formula(c,cx,cy,fs,num){c.font='italic '+fs+'px '+SER;c.textBaseline='middle';c.fillStyle=c.strokeStyle='#16224a';
+const pre='T = 2π',pw=c.measureText(pre).width,fw=Math.max(c.measureText(num).width,c.measureText('g').width)+fs*.2,rw=fs*.8,tot=pw+fs*.2+rw+fw;
+let x=cx-tot/2;c.textAlign='left';c.fillText(pre,x,cy);x+=pw+fs*.2;
+const top=cy-fs*.95,bot=cy+fs*.95;c.lineWidth=Math.max(1.2,fs*.07);c.beginPath();c.moveTo(x,cy+fs*.15);c.lineTo(x+rw*.2,cy+fs*.08);c.lineTo(x+rw*.5,bot);c.lineTo(x+rw,top);c.lineTo(x+rw+fw,top);c.stroke();
+const m=x+rw+fw/2;c.textAlign='center';c.fillText(num,m,cy-fs*.4);c.fillText('g',m,cy+fs*.5);c.beginPath();c.moveTo(x+rw+fs*.1,cy+fs*.06);c.lineTo(x+rw+fw-fs*.1,cy+fs*.06);c.stroke()}
+function clamp(c,x,y,a){c.fillStyle=mH(c,x-a/2,a);c.fillRect(x-a/2,y-a/2,a,a);c.strokeStyle='rgba(0,0,0,.45)';c.lineWidth=1;c.strokeRect(x-a/2,y-a/2,a,a);c.fillStyle='#2a2e33';c.beginPath();c.arc(x,y,a*.16,0,7);c.fill()}
+function buildBg(){const d=window.devicePixelRatio||1;bg=document.createElement('canvas');bg.width=W*d;bg.height=H*d;const c=bg.getContext('2d');c.scale(d,d);
+let q=c.createLinearGradient(0,0,0,H);q.addColorStop(0,'#17335a');q.addColorStop(.6,'#2a4d78');q.addColorStop(1,'#0e1b29');c.fillStyle=q;c.fillRect(0,0,W,H);
+c.save();if('filter' in c)c.filter='blur('+Math.max(2,W/160)+'px)';
+c.fillStyle='rgba(255,255,255,.8)';c.fillRect(W*.04,H*.015,W*.38,H*.012);c.fillRect(W*.5,H*.04,W*.42,H*.012);
+const sx=W*.27,sy=H*.1,sw=W*.46,sh=H*.38;c.fillStyle='#dfe9f3';c.fillRect(sx-5,sy-5,sw+10,sh+10);
+q=c.createLinearGradient(sx,sy,sx+sw,sy+sh);q.addColorStop(0,'#2260b0');q.addColorStop(1,'#12306a');c.fillStyle=q;c.fillRect(sx,sy,sw,sh);
+c.fillStyle='rgba(240,200,150,.55)';c.fillRect(sx+sw*.05,sy+sh*.35,sw*.35,sh*.55);c.fillStyle='rgba(120,160,230,.5)';c.fillRect(sx+sw*.5,sy+sh*.35,sw*.4,sh*.5);
+c.fillStyle='#9cc4ff';c.font='italic 700 '+W*.05+'px Georgia,serif';c.textAlign='center';c.fillText('Physics Lab',W*.5,sy+sh*.25);
+for(let i=0;i<16;i++){const x=W*(.02+i*.06),w=W*(.03+.02*Math.abs(Math.sin(i*2.3))),h=H*(.05+.07*Math.abs(Math.sin(i*1.7+1)));c.fillStyle=['#dfe3e6','#c8ccd0','#c4352e','#2c5fa8','#e0b350','#8a949c'][i%6];c.fillRect(x,H*.6-h,w,h)}
+q=c.createLinearGradient(0,H*.6,0,H*.65);q.addColorStop(0,'#c8873a');q.addColorStop(1,'#7a4a1d');c.fillStyle=q;c.fillRect(0,H*.6,W,H*.05);
+c.fillStyle='#1b2c3d';c.fillRect(0,H*.65,W,H*.12);c.restore();
+q=c.createLinearGradient(0,H*.77,0,H);q.addColorStop(0,'#2d4258');q.addColorStop(.35,'#16273a');q.addColorStop(1,'#080f17');c.fillStyle=q;c.fillRect(0,H*.77,W,H*.23);
+q=c.createLinearGradient(0,0,W,0);q.addColorStop(0,'rgba(255,255,255,0)');q.addColorStop(.5,'rgba(255,255,255,.25)');q.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=q;c.fillRect(0,H*.77,W,2);
+const armH=Math.max(7,W*.013),ay=H*.31,bt=H*.86;LY={ay,bt,pv:ay+armH*.5+W*.016};
+const fs=Math.max(14,W*.03),ph=H*.07,pw=W*.44,titles=['Simple Pendulum','Conical Pendulum'],nums=['L','L cosθ'];
+[0,W/2].forEach((x0,i)=>{const rx=x0+W*.07,rw=Math.max(7,W*.014),cx=x0+W*.3,ae=x0+W*.43,bx=x0+W*.03,bw=W*.44,bh=H*.05;
+c.fillStyle='rgba(0,0,0,.45)';c.fillRect(bx+6,bt+bh,bw-6,H*.012);
+q=c.createLinearGradient(0,bt,0,bt+bh);q.addColorStop(0,'#454b53');q.addColorStop(.25,'#0e1114');q.addColorStop(1,'#040506');c.fillStyle=q;c.beginPath();c.roundRect(bx,bt,bw,bh,5);c.fill();
+q=c.createLinearGradient(rx-rw/2,0,rx+rw/2,0);q.addColorStop(0,'rgba(255,255,255,.14)');q.addColorStop(1,'rgba(255,255,255,0)');c.fillStyle=q;c.fillRect(rx-rw/2,bt+bh,rw,H*.1);
+c.fillStyle=mH(c,rx-rw/2,rw);c.fillRect(rx-rw/2,ay-armH,rw,bt-ay+armH);
+c.fillStyle='#0b0d0f';c.fillRect(rx-rw*.95,bt-H*.022,rw*1.9,H*.022);
+c.fillStyle=mV(c,ay-armH/2,armH);c.fillRect(rx,ay-armH/2,ae-rx,armH);
+c.beginPath();c.arc(ae,ay,armH/2,-Math.PI/2,Math.PI/2);c.fill();
+clamp(c,rx,ay,armH*2.3);clamp(c,cx,ay,armH*2.3);
+const rr=W*.0065;c.strokeStyle='#cfd5da';c.lineWidth=2;c.beginPath();c.arc(cx,ay+armH*1.15+rr,rr,0,7);c.stroke();
+const cxl=x0+W*.27,ty=H*.03;pill(c,cxl-pw/2,ty,pw,ph,ph/2,'#12285a','#d9a83a',2);
+c.fillStyle='#fff';c.font='700 '+Math.max(11,W*.022)+'px "IBM Plex Sans Thai",sans-serif';c.textAlign='center';c.textBaseline='middle';c.fillText(titles[i],cxl,ty+ph/2);
+const cy=ty+ph+H*.015,ch=Math.max(fs*2.7,H*.11);pill(c,cxl-pw/2,cy,pw,ch,12,'#fbf0d3','#12285a',2);formula(c,cxl,cy+ch/2,fs,nums[i])});}
+
+/* ---------- dynamic ---------- */
+function arrow(x,y,dx,dy,z){ctx.save();ctx.translate(x,y);ctx.rotate(Math.atan2(dy,dx));ctx.fillStyle='rgba(255,255,255,.95)';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(-z,-z*.55);ctx.lineTo(-z,z*.55);ctx.fill();ctx.restore()}
+function ball(x,y,r){const q=ctx.createRadialGradient(x-r*.35,y-r*.35,r*.08,x,y,r);q.addColorStop(0,'#fff6c8');q.addColorStop(.35,'#e8b83a');q.addColorStop(.8,'#9a6a12');q.addColorStop(1,'#4d3206');
+ctx.beginPath();ctx.arc(x,y,r,0,7);ctx.fillStyle=q;ctx.fill()}
+function draw(){ctx.drawImage(bg,0,0,W,H);
+const r=Math.max(8,W*.013),R=L*Math.sin(Math.max(th0,thc)),s=Math.min((LY.bt-LY.pv-r*2.5)/L,W*.19/Math.max(R,.2)),len=L*s,py=LY.pv,c1=W*.3,c2=W*.8,az=Math.max(6,W*.009);
+ctx.lineCap='round';
+ctx.setLineDash([7,6]);ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=1.6;ctx.beginPath();ctx.arc(c1,py,len,Math.PI/2-th0,Math.PI/2+th0);ctx.stroke();ctx.setLineDash([]);
+const bx=c1+len*Math.sin(S.th),by=py+len*Math.cos(S.th);
+ctx.strokeStyle='rgba(236,241,246,.92)';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(c1,py);ctx.lineTo(bx,by);ctx.stroke();ball(bx,by,r);
+if(Math.abs(S.om)>.02){const sg=Math.sign(S.om),dx=sg*Math.cos(S.th),dy=-sg*Math.sin(S.th);arrow(bx+dx*(r+az*1.6),by+dy*(r+az*1.6),dx,dy,az)}
+const rr=len*Math.sin(thc),cy=py+len*Math.cos(thc),k=.28;
+ctx.setLineDash([7,6]);ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=1.6;ctx.beginPath();ctx.ellipse(c2,cy,Math.max(rr,1),Math.max(rr*k,1),0,0,7);ctx.stroke();ctx.setLineDash([]);
+const z=Math.sin(C.phi),px=c2+rr*Math.cos(C.phi),pz=cy+z*rr*k;
+ctx.strokeStyle='rgba(236,241,246,.92)';ctx.lineWidth=1.4;ctx.beginPath();ctx.moveTo(c2,py);ctx.lineTo(px,pz);ctx.stroke();ball(px,pz,r*(1+.12*z));
+const a=C.phi+.5;arrow(c2+rr*Math.cos(a),cy+Math.sin(a)*rr*k,-Math.sin(a),k*Math.cos(a),az)}
+function out(){const T0=2*Math.PI*Math.sqrt(L/g),Tc=2*Math.PI*Math.sqrt(L*Math.cos(thc)/g);
+$('s1').textContent=fx(T0)+' s';$('s2').textContent=S.Tm?fx(S.Tm)+' s':'กำลังวัด…';$('s3').textContent=S.Tm?'+'+fx((S.Tm/T0-1)*100,1)+' %':'-';
+$('c1').textContent=fx(Tc)+' s';$('c2').textContent=C.Tm?fx(C.Tm)+' s':'กำลังวัด…';
+$('c3').textContent=fx(Math.sqrt(g*L*Math.sin(thc)*Math.tan(thc)),2)+' m/s';
+$('cmp').innerHTML='ที่ L และ g เท่ากัน T ลูกตุ้มกรวย ÷ T ลูกตุ้มธรรมดา = √cosθ = <b>'+fx(Math.sqrt(Math.cos(thc)))+'</b>'}
+function sync(){L=+$('L').value;g=+$('g').value;th0=$('th0').value*D;thc=$('thc').value*D;spd=+$('spd').value;
+$('vL').textContent=fx(L,2)+' m';$('vg').textContent=fx(g,2)+' m/s²';$('v1').textContent=$('th0').value+'°';$('v2').textContent=$('thc').value+'°';$('v3').textContent=spd+'×'}
+['L','g','th0','thc'].forEach(i=>$(i).addEventListener('input',()=>{sync();reset()}));
+$('spd').addEventListener('input',sync);
+$('pl').addEventListener('change',e=>{$('g').value=e.target.value;sync();reset()});
+$('pp').onclick=()=>{run=!run;$('pp').textContent=run?'หยุด':'เล่นต่อ'};
+$('rs').onclick=reset;
+window.addEventListener('resize',size);
+let prev=performance.now();
+function frame(now){const dt=Math.min(.05,(now-prev)/1000)*spd;prev=now;
+if(run){const n=Math.ceil(dt/.004)||1,h=dt/n;for(let i=0;i<n;i++){stepS(h);stepC(h)}}
+draw();out();requestAnimationFrame(frame)}
+sync();reset();size();if(document.fonts&&document.fonts.ready)document.fonts.ready.then(buildBg);
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
